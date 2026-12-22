@@ -1,0 +1,15 @@
+﻿{
+  "name": "Canlı TV",
+  "short_name": "Canlı TV",
+  "lang": "tr-TR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "orientation": "any",
+  "icons": [
+    { "src": "tv-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "tv-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

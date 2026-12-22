@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://canlitv.yerel/app" version="2.0.0" viewmodes="maximized">
+  <tizen:application id="CanliTV20.CanliTV" package="CanliTV20" required_version="4.0"/>
+  <content src="index.html"/>
+  <icon src="tv-192.png"/>
+  <name>Canlı TV</name>
+  <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+  <tizen:setting screen-orientation="landscape" context-menu="enable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>
