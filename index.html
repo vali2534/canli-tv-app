@@ -3,291 +3,562 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0f17">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Canlı TV">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="tv-192.png">
-<title>Canlı TV — Çoklu Platform</title>
+<title>Canlı TV Pro - Universal Sync Suite</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 <style>
-:root{color-scheme:dark;--bg:#0b0f17;--panel:#121826;--panel2:#182133;--border:#2b364d;--text:#f1f5f9;--muted:#94a3b8;--accent:#f59e0b;--err:#fb7185}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-[hidden]{display:none!important}
-button,input,select,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:.55rem .8rem;min-height:2.7rem}
-button{cursor:pointer}
-button:hover:not(:disabled){border-color:var(--accent)}
-button:disabled{opacity:.45;cursor:default}
-.accent{background:var(--accent);color:#140e04;border-color:var(--accent);font-weight:700}
-header{display:flex;gap:.65rem;align-items:center;padding:.6rem 1rem;background:var(--panel);border-bottom:1px solid var(--border)}
-header h1{margin:0;font-size:1.05rem;white-space:nowrap}
-#search{flex:1;max-width:26rem;margin-right:auto}
-#appsBar{display:flex;gap:.45rem;align-items:center;padding:.45rem 1rem;background:#0e1420;border-bottom:1px solid var(--border);overflow-x:auto}
-.appBtn{display:inline-flex;align-items:center;gap:.45rem;min-height:2.25rem;padding:.35rem .7rem;border-radius:999px;background:var(--panel2);white-space:nowrap;font-size:.85rem}
-.appBtn svg{width:16px;height:16px;flex:none}
-#layout{flex:1;display:grid;grid-template-columns:16.5rem 21rem minmax(0,1fr);min-height:0}
-nav{display:flex;flex-direction:column;gap:.65rem;padding:.8rem;background:var(--panel);border-right:1px solid var(--border);overflow:auto}
-nav label{display:flex;flex-direction:column;gap:.3rem;font-size:.78rem;color:var(--muted);font-weight:600}
-.row{display:flex;gap:.45rem}
-.row>*{flex:1}
-#groupSelect{display:none}
-#groups{display:flex;flex-direction:column;gap:.25rem}
-#groups button{text-align:left;background:transparent;border-color:transparent;min-height:2.35rem}
-#groups button[aria-pressed=true]{background:rgba(245,158,11,.18);border-color:var(--accent);color:#fde68a;font-weight:600}
-#channels{position:relative;overflow:auto;border-right:1px solid var(--border);background:#0d1320}
-#spacer{position:relative}
-#empty{padding:1.2rem;color:var(--muted);margin:0}
-.ch{position:absolute;left:0;right:0;display:flex;gap:.3rem;padding:.18rem .55rem}
-.ch .pick{flex:1;min-width:0;display:flex;align-items:center;gap:.65rem;text-align:left;background:var(--panel);border-color:transparent}
-.ch.current .pick{background:rgba(245,158,11,.2);border-color:var(--accent)}
-.ch .badge{font-size:.7rem;padding:.18rem .4rem;border-radius:6px;background:var(--panel2);color:#fde68a;flex:none}
-.ch .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ch .fav{width:2.7rem;padding:0;font-size:1.15rem}
-main{display:flex;flex-direction:column;min-width:0;min-height:0}
-#box{position:relative;flex:1;margin:.75rem;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--border)}
-video{position:absolute;inset:0;width:100%;height:100%}
-#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(0,0,0,.35);padding:1rem;text-align:center}
-#overlay.err{color:var(--err)}
-#now{display:flex;justify-content:space-between;align-items:center;padding:.25rem 1rem;gap:.75rem}
-#live{color:var(--err);font-weight:700}
-#controls{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;padding:.55rem 1rem calc(.75rem + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--border)}
-#fullBtn{margin-left:auto}
-.modalBg{position:fixed;inset:0;background:rgba(2,6,23,.84);display:flex;overflow:auto;padding:1rem;z-index:40}
-.modal{margin:auto;width:100%;max-width:46rem;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:1.35rem;display:flex;flex-direction:column;gap:.85rem}
-.modal h2{margin:0;font-size:1.2rem}
-.modal label{display:flex;flex-direction:column;gap:.32rem;color:var(--muted);font-size:.85rem}
-.qrGrid{display:grid;grid-template-columns:228px minmax(0,1fr);gap:1.1rem;align-items:center}
-.qrBox{background:#fff;padding:.65rem;border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:228px}
-.steps{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:.45rem;color:var(--text)}
-#toast{position:fixed;left:50%;bottom:5rem;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);padding:.7rem 1.1rem;border-radius:12px;z-index:60}
-@media(max-width:900px){
-  #layout{display:flex;flex-direction:column}
-  main{order:-1}#box{aspect-ratio:16/9;flex:none;margin:0;border-radius:0;border:0}
-  nav{flex-direction:row;flex-wrap:wrap}#groups{display:none}#groupSelect{display:block;width:100%}
-  #channels{flex:1}.qrGrid{grid-template-columns:1fr}
-}
+  :root { --bg:#f8fafc; --panel:#ffffff; --border:#cbd5e1; --text:#0f172a; }
+  html,body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; min-height:100dvh; height:100dvh; display:flex; flex-direction:column; margin:0; overflow:hidden; }
+  .card-box { background:var(--panel); border:1px solid var(--border); box-shadow:0 4px 12px rgba(0,0,0,.05); }
+  .custom-scroll::-webkit-scrollbar { width:5px; height:5px; }
+  .custom-scroll::-webkit-scrollbar-thumb { background:#94a3b8; border-radius:3px; }
+  .channel-item { background:#fff; border:1px solid #cbd5e1; }
+  .channel-item.active { background:#e0f2fe; border-color:#0284c7; font-weight:700; }
+
+  #videoWrapper { position:relative; z-index:10; }
+  #fullscreenChannelBtn { position:absolute; top:12px; left:12px; z-index:41; }
+  #fsDrawer {
+    display:none; position:absolute; top:0; left:0; bottom:0; width:min(330px,82vw);
+    z-index:40; background:rgba(15,23,42,.94); border-right:1px solid rgba(255,255,255,.22);
+    padding:58px 10px 12px; overflow-y:auto; flex-direction:column; gap:5px;
+  }
+  #videoWrapper.fs-drawer-open #fsDrawer { display:flex; }
+  .fs-item { text-align:left; padding:8px 10px; border-radius:8px; color:#f8fafc; background:rgba(255,255,255,.08); font-size:12px; cursor:pointer; border:1px solid transparent; }
+  .fs-item.active,.fs-item:hover { background:rgba(2,132,199,.5); border-color:#38bdf8; }
+  #addModal { z-index:99999 !important; }
 </style>
 </head>
-<body>
-<header>
-  <h1>Canlı TV</h1>
-  <input id="search" type="search" placeholder="Kanal, ülke veya kategori ara...">
-  <button id="qrBtn" type="button">QR &amp; iOS Kur</button>
-  <button id="addBtn" class="accent" type="button">+ Liste Ekle</button>
-</header>
-<div id="appsBar" aria-label="Hızlı Uygulamalar">
-  <button class="appBtn" type="button" data-app="instagram" data-url="https://www.instagram.com/accounts/login/">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm5 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm6.5-.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>
-    Instagram
-  </button>
-  <button class="appBtn" type="button" data-app="youtube" data-url="https://www.youtube.com/">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5A2.7 2.7 0 0 0 2.4 7.2 28 28 0 0 0 2 12a28 28 0 0 0 .4 4.8 2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9A28 28 0 0 0 22 12a28 28 0 0 0-.4-4.8zM10 15.2V8.8l5.5 3.2-5.5 3.2z"/></svg>
-    YouTube
-  </button>
-  <button class="appBtn" type="button" data-app="tiktok" data-url="https://www.tiktok.com/login">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3c.5 2 1.8 3.3 3.9 3.6v3.1c-1.5 0-2.8-.5-3.9-1.3V15a6 6 0 1 1-6-6c.3 0 .7 0 1 .1v3.2a2.8 2.8 0 1 0 1.8 2.7V3h3.2z"/></svg>
-    TikTok
-  </button>
-  <button class="appBtn" type="button" data-app="google" data-url="https://www.google.com/">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.4 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.3a4.5 4.5 0 0 1-2 3v2.5h3.2c1.9-1.7 2.9-4.3 2.9-7.2zM12 22c2.7 0 5-0.9 6.6-2.4l-3.2-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3.1v2.6A10 10 0 0 0 12 22zM6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6zM12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2 10 10 0 0 0 3.1 7.5l3.3 2.6c.8-2.4 3-4.2 5.6-4.2z"/></svg>
-    Google
-  </button>
-  <span id="lastAppNote" style="margin-left:auto;color:var(--muted);font-size:.78rem"></span>
-</div>
-<div id="layout">
-  <nav>
-    <label>Kanal Listesi <select id="lists"></select></label>
-    <div class="row">
-      <button id="refreshBtn" type="button">Yenile</button>
-      <button id="deleteBtn" type="button">Sil</button>
-    </div>
-    <label>Ülke <select id="countrySelect"></select></label>
-    <select id="groupSelect" aria-label="Kategori"></select>
-    <div id="groups"></div>
-  </nav>
-  <section id="channels"><p id="empty"></p><div id="spacer"></div></section>
-  <main>
-    <div id="box">
-      <video id="video" playsinline controls></video>
-      <div id="overlay">Soldan bir kanal seçin veya liste ekleyin</div>
-    </div>
-    <div id="now"><strong id="nowName">Yayın seçilmedi</strong><span id="live" hidden>● CANLI</span></div>
-    <div id="controls">
-      <button id="prevBtn" type="button">Önceki</button>
-      <button id="playBtn" class="accent" type="button">Oynat</button>
-      <button id="nextBtn" type="button">Sonraki</button>
-      <label style="display:flex;align-items:center;gap:.4rem">Ses <input id="volume" type="range" min="0" max="100" value="100"></label>
-      <button id="fullBtn" type="button">Tam Ekran</button>
-    </div>
-  </main>
-</div>
+<body class="flex flex-col h-[100dvh] select-none">
 
-<div id="addModal" class="modalBg" hidden>
-  <form id="addForm" class="modal">
-    <h2>Yeni Kanal Listesi Ekle</h2>
-    <div class="row">
-      <label>Liste Adı <input id="fName" placeholder="Örn. Türkiye & Dünya Paketim"></label>
-      <label>Hazır Paket Şablonu
-        <select id="fPreset">
-          <option value="">Özel liste kullan</option>
-          <option value="tr">Türkiye Açık Kaynak (iptv-org)</option>
-          <option value="de">Almanya Açık Kaynak (iptv-org)</option>
-          <option value="all">Dünya Karma Açık Kaynak</option>
-        </select>
-      </label>
-    </div>
-    <label>M3U / M3U8 Bağlantısı <input id="fUrl" placeholder="https://iptv-org.github.io/iptv/countries/tr.m3u"></label>
-    <label>Veya M3U Metnini Geniş Alana Yapıştır <textarea id="fText" rows="7" placeholder="#EXTM3U"></textarea></label>
-    <label>Veya Bilgisayardan M3U / M3U8 Dosyası Seç <input id="fFile" type="file" accept="*/*"></label>
-    <p id="formErr" style="color:var(--err);margin:0"></p>
-    <div class="row" style="justify-content:flex-end;flex:none">
-      <button type="button" id="cancelAdd">Vazgeç</button>
-      <button type="submit" class="accent">Listeyi Kaydet</button>
-    </div>
-  </form>
-</div>
-
-<div id="qrModal" class="modalBg" hidden>
-  <div class="modal">
-    <h2>iPhone / iPad Bağlantısı &amp; Kalıcı Kurulum</h2>
-    <div class="qrGrid">
-      <div class="qrBox" id="qrSvgWrap"></div>
-      <div>
-        <label>Bağlantı Adresi (Aynı Wi-Fi / Hotspot)
-          <div class="row">
-            <input id="qrUrlInput" readonly>
-            <button type="button" id="copyUrlBtn">Kopyala</button>
-          </div>
-        </label>
-        <ol class="steps">
-          <li>iPhone kamerasıyla soldaki <b>gerçek QR kodu</b> okut.</li>
-          <li>Safari'de <b>Paylaş → Ana Ekrana Ekle</b> de.</li>
-          <li>Sonraki açılışta QR okutmadan ana ekrandan gir.</li>
-        </ol>
+  <div id="auth-wrapper" class="fixed inset-0 bg-slate-900/70 z-[100000] flex items-center justify-center p-4 overflow-y-auto">
+    <div id="auth-container" class="card-box rounded-3xl p-6 sm:p-8 w-full max-w-md flex flex-col gap-5 bg-white my-auto">
+      <div class="text-center">
+        <h1 id="auth-title" class="text-2xl font-black text-sky-600 tracking-wider">CANLI TV PRO</h1>
+        <p class="text-xs text-slate-500 mt-1">Yönetici Onaylı Universal IPTV Sistemi</p>
       </div>
+      <div class="flex flex-col gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">E-posta Adresi</label>
+          <input type="email" id="email" class="w-full bg-slate-50 border border-slate-300 text-sm rounded-xl p-3 text-slate-900" placeholder="ornek@mail.com">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Şifre</label>
+          <input type="password" id="password" class="w-full bg-slate-50 border border-slate-300 text-sm rounded-xl p-3 text-slate-900" placeholder="******">
+        </div>
+        <button onclick="handleAuthAction()" id="auth-btn" class="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl">Giriş Yap</button>
+      </div>
+      <div class="text-center">
+        <button onclick="toggleMode()" id="switch-mode-btn" class="text-xs text-slate-500 hover:text-slate-800 underline font-medium">Hesabın yok mu? Kayıt ol</button>
+      </div>
+      <div id="auth-error" class="text-rose-600 text-xs text-center font-semibold"></div>
     </div>
-    <div class="row" style="justify-content:flex-end;flex:none">
-      <button type="button" class="accent" id="closeQr">Tamam</button>
+
+    <div id="pending-container" class="hidden card-box rounded-3xl p-8 w-full max-w-md text-center flex flex-col gap-4 bg-white my-auto">
+      <div class="text-3xl">⏳</div>
+      <h2 class="text-lg font-black text-amber-600">Yönetici Onayı Bekleniyor</h2>
+      <p class="text-xs text-slate-600">Hesabınız sisteme kaydedildi. Admin onayladığı an ekranınız açılacaktır.</p>
+      <button onclick="logoutUser()" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl">Giriş Ekranına Dön</button>
     </div>
   </div>
-</div>
 
-<div id="toast" hidden></div>
-<script src="./qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
-<script>
-(()=>{
-  const KEY="canlitv_tr_v3", ROW=56, $=id=>document.getElementById(id);
-  const PRESETS={tr:"https://iptv-org.github.io/iptv/countries/tr.m3u",de:"https://iptv-org.github.io/iptv/countries/de.m3u",all:"https://iptv-org.github.io/iptv/index.m3u"};
-  const DEMO_LIST={id:"demo-tr-eu",name:"Hazır Başlangıç (TR / DE / UK / US / FR)",url:PRESETS.tr,channels:[
-    {name:"TRT Haber HD",country:"Türkiye",group:"Haber",url:"https://tv-trthaber.medya.trt.com.tr/master.m3u8"},
-    {name:"TRT 1 HD",country:"Türkiye",group:"Ulusal",url:"https://tv-trt1.medya.trt.com.tr/master.m3u8"},
-    {name:"Tagesschau 24",country:"Almanya",group:"Haber",url:"https://tagesschau.akamaized.net/hls/live/2020115/tagesschau/chunks.m3u8"},
-    {name:"France 24 EN",country:"Fransa",group:"Haber",url:"https://stream.france24.com/en/live/hls/en_live.m3u8"},
-    {name:"NASA TV Public",country:"ABD",group:"Belgesel",url:"https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"},
-    {name:"Sky News UK",country:"İngiltere",group:"Haber",url:"https://linear901-gb-hls1.akamaized.net/hls/live/2023915/site901/master.m3u8"}
-  ]};
-  const COUNTRY_MAP={TR:"Türkiye",TUR:"Türkiye",TÜRKİYE:"Türkiye",DE:"Almanya",DEU:"Almanya",US:"ABD",USA:"ABD",UK:"İngiltere",GB:"İngiltere",FR:"Fransa",AZ:"Azerbaycan"};
-  const detectCountry=(raw,name,url)=>{const c=(raw||"").trim().toUpperCase();if(COUNTRY_MAP[c])return COUNTRY_MAP[c];if(c)return raw.trim();const s=(name+" "+url).toUpperCase();if(/TRT|ATV|SHOW|NOW|NTV|TV8/.test(s))return "Türkiye";if(/ZDF|ARD|TAGESSCHAU|DW/.test(s))return "Almanya";if(/SKY UK|BBC/.test(s))return "İngiltere";if(/NASA|CNN|CBS/.test(s))return "ABD";if(/FRANCE/.test(s))return "Fransa";return "Diğer"};
-  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch{return null}};
-  const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
-  const state=Object.assign({lists:[DEMO_LIST],activeListId:DEMO_LIST.id,country:"ALL",group:"ALL",search:"",favorites:[],currentIndex:-1,volume:100,lastApp:""},load()||{});
-  let filtered=[], hls=null, tmr=null;
-  const toast=m=>{const e=$("toast");e.textContent=m;e.hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>e.hidden=true,2600)};
-  const parseM3U=txt=>{const out=[];let meta=null;for(const raw of String(txt||"").split(/\r?\n/)){const l=raw.trim();if(!l)continue;if(l.startsWith("#EXTINF:")){meta={name:(l.split(",").pop()||"Kanal").trim(),group:(l.match(/group-title="([^"]*)"/i)||[])[1]||"Genel",countryRaw:(l.match(/tvg-country="([^"]*)"/i)||[])[1]||""}}else if(!l.startsWith("#")){const name=meta?.name||l;out.push({name,group:meta?.group||"Genel",country:detectCountry(meta?.countryRaw,name,l),url:l});meta=null}}return out};
-  const curList=()=>state.lists.find(x=>x.id===state.activeListId)||state.lists[0]||null;
-  const render=()=>{
-    save(state);
-    $("lastAppNote").textContent=state.lastApp?`Son: ${state.lastApp}`:"";
-    const lSel=$("lists");lSel.innerHTML="";state.lists.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=`${x.name} (${x.channels?.length||0})`;lSel.appendChild(o)});
-    const cur=curList();if(cur){state.activeListId=cur.id;lSel.value=cur.id}
-    $("refreshBtn").disabled=!cur?.url;$("deleteBtn").disabled=!cur;
-    const chs=cur?.channels||[], cCounts={};chs.forEach(c=>{const k=c.country||"Diğer";cCounts[k]=(cCounts[k]||0)+1});
-    const countries=Object.keys(cCounts).sort((a,b)=>cCounts[b]-cCounts[a]);
-    if(state.country!=="ALL"&&!cCounts[state.country])state.country="ALL";
-    $("countrySelect").innerHTML=`<option value="ALL">Tüm Ülkeler (${chs.length})</option>`+countries.map(c=>`<option value="${c}">${c} (${cCounts[c]})</option>`).join("");
-    $("countrySelect").value=state.country;
-    const byCountry=state.country==="ALL"?chs:chs.filter(c=>(c.country||"Diğer")===state.country);
-    const groups=["ALL","FAV",...new Set(byCountry.map(c=>c.group||"Genel"))];
-    if(!groups.includes(state.group))state.group="ALL";
-    $("groupSelect").innerHTML=groups.map(g=>`<option value="${g}">${g==="ALL"?"Tüm Kategoriler":g==="FAV"?"★ Favoriler":g}</option>`).join("");
-    $("groupSelect").value=state.group;
-    $("groups").innerHTML="";groups.forEach(g=>{const b=document.createElement("button");b.type="button";b.textContent=g==="ALL"?"Tüm Kategoriler":g==="FAV"?"★ Favoriler":g;b.setAttribute("aria-pressed",state.group===g);b.onclick=()=>{state.group=g;render()};$("groups").appendChild(b)});
-    const q=state.search.trim().toLowerCase();
-    filtered=byCountry.filter(c=>(state.group!=="FAV"||state.favorites.includes(c.url))&&(state.group==="ALL"||state.group==="FAV"||(c.group||"Genel")===state.group)&&(!q||c.name.toLowerCase().includes(q)||(c.country||"").toLowerCase().includes(q)));
-    $("empty").textContent=filtered.length?"":"Bu filtrede kanal bulunamadı.";
-    $("spacer").style.height=(filtered.length*ROW)+"px";drawRows();
-  };
-  const drawRows=()=>{
-    const box=$("channels"),sp=$("spacer");
-    const s=Math.max(0,Math.floor(box.scrollTop/ROW)-2),e=Math.min(filtered.length,Math.ceil((box.scrollTop+box.clientHeight)/ROW)+2);
-    const f=document.createDocumentFragment();
-    for(let i=s;i<e;i++){const c=filtered[i],row=document.createElement("div");row.className="ch"+(i===state.currentIndex?" current":"");row.style.top=(i*ROW)+"px";row.style.height=ROW+"px";
-      const p=document.createElement("button");p.type="button";p.className="pick";p.onclick=()=>play(i);
-      const badge=document.createElement("span");badge.className="badge";badge.textContent=c.country||"TR";
-      const nm=document.createElement("span");nm.className="name";nm.textContent=c.name;p.append(badge,nm);
-      const fav=document.createElement("button");fav.type="button";fav.className="fav";fav.textContent=state.favorites.includes(c.url)?"★":"☆";
-      fav.onclick=ev=>{ev.stopPropagation();state.favorites=state.favorites.includes(c.url)?state.favorites.filter(u=>u!==c.url):[...state.favorites,c.url];render()};
-      row.append(p,fav);f.appendChild(row)}sp.replaceChildren(f);
-  };
-  const play=i=>{
-    if(i<0||i>=filtered.length)return;state.currentIndex=i;const c=filtered[i],v=$("video");
-    $("nowName").textContent=`${c.name} — ${c.country}`;$("live").hidden=false;$("overlay").className="";$("overlay").textContent="Yayın bağlanıyor...";
-    if(hls){hls.destroy();hls=null}
-    if(/\.m3u8($|\?)/i.test(c.url)&&window.Hls?.isSupported()){hls=new window.Hls();hls.loadSource(c.url);hls.attachMedia(v);hls.on(window.Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));hls.on(window.Hls.Events.ERROR,(_,d)=>{if(d?.fatal){$("overlay").className="err";$("overlay").textContent="Yayın açılamadı (CORS/kısıt)"}})}
-    else{v.src=c.url;v.play().catch(()=>{})}drawRows();
-  };
-  // Gercek QR kod uretimi (yerel qrcode.min.js -> fallback qrserver)
-  const renderRealQr=(url)=>{
-    const wrap=$("qrSvgWrap");
-    wrap.innerHTML="";
-    if(window.QRCode?.toCanvas){
-      const canvas=document.createElement("canvas");
-      wrap.appendChild(canvas);
-      window.QRCode.toCanvas(canvas,url,{width:208,margin:1,errorCorrectionLevel:"M"},err=>{
-        if(err)wrap.innerHTML=`<img src="https://api.qrserver.com/v1/create-qr-code/?size=208x208&data=${encodeURIComponent(url)}" alt="QR">`;
-      });
-    }else{
-      wrap.innerHTML=`<img src="https://api.qrserver.com/v1/create-qr-code/?size=208x208&data=${encodeURIComponent(url)}" alt="QR">`;
-    }
-  };
-  document.querySelectorAll(".appBtn").forEach(btn=>{
-    btn.onclick=()=>{
-      const label=btn.textContent.trim();
-      const url=btn.dataset.url;
-      state.lastApp=label;save(state);
-      $("lastAppNote").textContent=`Son: ${label}`;
-      window.open(url,"_blank","noopener,noreferrer");
-      toast(`${label} giriş sayfası açıldı (site iframe engelini aşmak için yeni sekmede açılır).`);
+  <header class="card-box border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-wrap justify-between items-center gap-2 z-30 bg-white shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <h1 class="text-sm sm:text-base font-black tracking-wider text-sky-600 flex items-center gap-2 shrink-0">
+        <span class="inline-block w-2.5 h-2.5 bg-sky-600 rounded-full"></span> CANLI TV PRO
+      </h1>
+      <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold overflow-x-auto max-w-[55vw] sm:max-w-none">
+        <a href="https://www.youtube.com" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg text-red-600 hover:bg-red-50">YouTube</a>
+        <a href="https://www.instagram.com" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg text-pink-600 hover:bg-pink-50">Instagram</a>
+        <a href="https://www.tiktok.com" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg text-slate-900 hover:bg-slate-200">TikTok</a>
+        <a href="https://www.google.com" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg text-blue-600 hover:bg-blue-50">Google</a>
+        <button id="adminAddListBtn" onclick="openAddModal()" class="hidden px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold shrink-0">+ Liste / Link / Foto</button>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="userEmailDisplay" class="text-xs text-slate-700 font-medium hidden md:inline"></span>
+      <span id="userRoleBadge" class="px-2 py-0.5 text-[10px] rounded font-bold uppercase"></span>
+      <button onclick="logoutUser()" class="px-3 py-1.5 bg-slate-100 hover:bg-rose-600 hover:text-white text-slate-700 text-xs font-bold rounded-xl border border-slate-200">Çıkış</button>
+    </div>
+  </header>
+
+  <!-- Mobilde dikey akista ust-alta cakisma olmadan scroll; lg+ ekranda 12 kolon -->
+  <div id="mainGrid" class="flex-1 flex flex-col lg:grid lg:grid-cols-12 min-h-0 overflow-y-auto lg:overflow-hidden relative">
+
+    <!-- SAĞ/ANA OYNATICI: Mobilde en ustte buyuk durur, altindaki listelerin ustune binmez -->
+    <main id="mainPlayerArea" class="order-1 lg:order-3 lg:col-span-8 bg-slate-200/50 flex flex-col p-2.5 sm:p-3 gap-2 shrink-0 lg:min-h-0 lg:overflow-y-auto custom-scroll">
+      <div id="videoWrapper" class="relative w-full aspect-video max-h-[42dvh] lg:max-h-none bg-slate-950 rounded-2xl overflow-hidden border border-slate-300 shadow-xl flex items-center justify-center shrink-0">
+        <video id="videoPlayer" controls autoplay playsinline class="w-full h-full object-contain"></video>
+        <img id="photoViewer" alt="Yüklenen Fotoğraf" class="hidden w-full h-full object-contain bg-slate-950">
+        <iframe id="embedViewer" class="hidden w-full h-full border-0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        <aside id="fsDrawer" aria-label="Tam Ekran Kanal Listesi"></aside>
+        <button id="fullscreenChannelBtn" type="button" onclick="toggleFullscreenChannels()" class="px-3 py-1.5 bg-slate-900/90 hover:bg-slate-900 text-white text-xs font-bold rounded-xl border border-white/30">☰ Kanalları Göster / Gizle</button>
+        <div id="videoOverlay" class="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center gap-2 text-slate-200 text-xs font-medium p-4 text-center">
+          Listeden bir kanal, link veya fotoğraf seçerek başlatın
+        </div>
+      </div>
+
+      <div class="card-box p-2.5 sm:p-3 rounded-2xl flex flex-wrap justify-between items-center gap-2 bg-white shrink-0">
+        <div class="min-w-0">
+          <h2 id="currentChannelName" class="text-sm font-black text-slate-900 truncate">Yayın Seçilmedi</h2>
+          <p id="currentChannelUrl" class="hidden">-</p>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="prevChannel()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl border border-slate-300">⏮ Önceki</button>
+          <button type="button" onclick="nextChannel()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl border border-slate-300">Sonraki ⏭</button>
+          <button type="button" onclick="toggleAutoZap()" id="zapBtn" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl border border-slate-300">⚡ Sörf</button>
+          <button type="button" onclick="toggleFullScreen()" class="px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl">⛶ Tam Ekran</button>
+        </div>
+      </div>
+      <div class="hidden sm:block text-center text-[10px] text-slate-500 shrink-0">Canlı TV Pro Universal Sync Edition · Smart TV &amp; Mobil Uyumlu</div>
+    </main>
+
+    <!-- KANALLAR LISTESI: Web ve telefonda kompakt -->
+    <section id="channelListSection" class="order-2 lg:order-2 lg:col-span-2 bg-slate-100 border-t lg:border-t-0 lg:border-r border-slate-200 flex flex-col p-2 gap-1.5 min-h-[220px] max-h-[34dvh] lg:max-h-none lg:min-h-0 overflow-hidden shrink-0">
+      <input type="search" id="searchInput" oninput="searchChannels(this.value)" placeholder="Kanal ara..." class="w-full bg-white border border-slate-300 text-xs rounded-xl px-2.5 py-1.5 text-slate-900">
+      <div class="flex justify-between items-center px-0.5">
+        <span id="channelCount" class="text-[11px] text-slate-700 font-bold">0 Kanal</span>
+        <span id="activeListBadge" class="text-[10px] text-sky-700 font-bold truncate max-w-[110px]">Liste</span>
+      </div>
+      <div id="channelsContainer" class="flex flex-col gap-1 overflow-y-auto custom-scroll flex-1 pr-0.5"></div>
+      <button id="loadMoreBtn" type="button" onclick="loadMoreChannels()" class="hidden w-full py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl text-[11px] font-bold shrink-0">Daha Fazla Kanal Göster</button>
+    </section>
+
+    <!-- SOL: SADECE ADMINDE KULLANICILAR & LISTE ATAMA -->
+    <aside id="sidebarPanel" class="hidden order-3 lg:order-1 lg:col-span-2 card-box border-t lg:border-t-0 lg:border-r border-slate-200 flex flex-col p-2 gap-1.5 bg-white min-h-[200px] max-h-[32dvh] lg:max-h-none lg:min-h-0 overflow-hidden shrink-0">
+      <div class="flex items-center justify-between">
+        <label class="text-[10px] font-bold text-slate-700 uppercase">Kullanıcılar</label>
+        <span id="onlineUsersCount" class="text-[10px] font-bold text-emerald-600">0 İçeride</span>
+      </div>
+      <div id="adminUsersList" class="flex flex-col gap-1.5 overflow-y-auto custom-scroll flex-1 pr-0.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200"></div>
+      <div id="adminControlArea" class="hidden flex flex-col gap-1 pt-1 border-t border-slate-200 shrink-0">
+        <div class="flex gap-1.5">
+          <select id="listsSelect" onchange="switchList(this.value)" class="flex-1 min-w-0 bg-slate-50 border border-slate-300 text-slate-900 text-[11px] rounded-xl p-1.5"></select>
+          <button type="button" onclick="deleteActiveList()" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold rounded-xl border border-rose-200">Sil</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="addModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="card-box rounded-3xl p-5 sm:p-6 w-full max-w-lg flex flex-col gap-3 bg-white border border-slate-300 my-auto">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-black text-slate-900">Liste, Herhangi Bir Link veya Fotoğraf Ekle</h2>
+        <button type="button" onclick="closeAddModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <input type="text" id="m3uNameInput" placeholder="Başlık / Liste Adı (isteğe bağlı)" class="bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2.5">
+      <div class="flex gap-2">
+        <input type="text" id="m3uUrlInput" placeholder="Herhangi bir link (YouTube, M3U8, MP4, görsel, web)..." class="flex-1 bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2.5 font-mono">
+        <button type="button" onclick="playDirectUrlNow()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shrink-0">Hemen Aç</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input type="file" id="m3uFileInput" accept=".m3u,.m3u8,text/plain" class="bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2">
+        <input type="file" id="photoFileInput" accept="image/*" class="bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2">
+      </div>
+      <textarea id="m3uTextInput" rows="3" placeholder="#EXTM3U veya kanal satırları..." class="bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2.5 font-mono"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeAddModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Vazgeç</button>
+        <button type="button" onclick="importM3UOrPhoto()" class="px-5 py-2 bg-sky-600 text-white text-xs font-bold rounded-xl">Kaydet ve Yükle</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getDatabase, ref, set, update, onValue, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDmGikzABeC8yFHEH4noIrDEk5zONbGSFs",
+      authDomain: "canli-tv-app.firebaseapp.com",
+      databaseURL: "https://canli-tv-app-default-rtdb.firebaseio.com",
+      projectId: "canli-tv-app",
+      storageBucket: "canli-tv-app.firebasestorage.app",
+      messagingSenderId: "799574780500",
+      appId: "1:799574780500:web:c184bcf7743feef9b2dbc1",
+      measurementId: "G-38ZS8FVRH0"
     };
-  });
-  $("qrBtn").onclick=()=>{const u=location.href;$("qrUrlInput").value=u;renderRealQr(u);$("qrModal").hidden=false};
-  $("closeQr").onclick=()=>{$("qrModal").hidden=true};
-  $("copyUrlBtn").onclick=async()=>{try{await navigator.clipboard.writeText($("qrUrlInput").value);toast("Bağlantı kopyalandı")}catch{toast("Bağlantıyı kopyalayın")}};
-  $("channels").addEventListener("scroll",drawRows,{passive:true});
-  $("search").oninput=e=>{state.search=e.target.value;render()};
-  $("lists").onchange=e=>{state.activeListId=e.target.value;state.country="ALL";state.group="ALL";render()};
-  $("countrySelect").onchange=e=>{state.country=e.target.value;state.group="ALL";render()};
-  $("groupSelect").onchange=e=>{state.group=e.target.value;render()};
-  $("addBtn").onclick=()=>{$("formErr").textContent="";$("addModal").hidden=false};
-  $("cancelAdd").onclick=()=>{$("addModal").hidden=true};
-  $("fPreset").onchange=e=>{if(PRESETS[e.target.value])$("fUrl").value=PRESETS[e.target.value]};
-  $("deleteBtn").onclick=()=>{const cur=curList();if(!cur)return;state.lists=state.lists.filter(x=>x.id!==cur.id);if(!state.lists.length)state.lists=[DEMO_LIST];state.activeListId=state.lists[0].id;state.currentIndex=-1;render();toast("Liste silindi")};
-  $("refreshBtn").onclick=async()=>{const cur=curList();if(!cur?.url)return;try{const chs=parseM3U(await (await fetch(cur.url)).text());if(chs.length){cur.channels=chs;render();toast(chs.length+" kanal güncellendi")}else toast("Kanal bulunamadı")}catch(e){toast("Yenileme hatası: "+e.message)}};
-  $("addForm").onsubmit=async ev=>{ev.preventDefault();const name=$("fName").value.trim()||$("fPreset").selectedOptions[0]?.text||"Özel Liste",url=$("fUrl").value.trim(),txt=$("fText").value.trim(),file=$("fFile").files[0];let chs=[];
-    try{if(file)chs=parseM3U(await file.text());else if(txt)chs=parseM3U(txt);else if(url)chs=parseM3U(await (await fetch(url)).text());if(!chs.length&&url)chs=[{name,country:"Diğer",group:"Genel",url}];if(!chs.length){$("formErr").textContent="Şablon seçin, URL girin, M3U yapıştırın veya dosya seçin.";return}
-      const item={id:String(Date.now()),name,url,channels:chs};state.lists.push(item);state.activeListId=item.id;state.country="ALL";state.group="ALL";$("addModal").hidden=true;ev.target.reset();render();toast(chs.length+" kanal eklendi")}catch(e){$("formErr").textContent="Liste okunamadı: "+e.message}};
-  const v=$("video");$("playBtn").onclick=()=>(v.paused?v.play().catch(()=>{}):v.pause());
-  $("prevBtn").onclick=()=>play(state.currentIndex-1);$("nextBtn").onclick=()=>play(state.currentIndex+1);
-  $("volume").value=state.volume;v.volume=state.volume/100;$("volume").oninput=e=>{state.volume=+e.target.value;v.volume=state.volume/100;save(state)};
-  v.onplaying=()=>{$("overlay").textContent="";$("playBtn").textContent="Duraklat"};v.onpause=()=>$("playBtn").textContent="Oynat";
-  v.onerror=()=>{$("overlay").className="err";$("overlay").textContent="Bu yayın tarayıcıda açılamadı"};
-  $("fullBtn").onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $("box").requestFullscreen()}catch{document.body.classList.toggle("full")}};
-  if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
-  render();
-})();
-</script>
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    let isLoginMode = true, currentSafeKey = "", currentAssignedListId = "", isCurrentAdmin = false;
+    let allUsersMap = {}, listsById = {}, listOrder = [], activeListId = "", searchQuery = "", currentIndex = -1;
+    let activeChannels = [], filteredIndices = [], visibleLimit = 120;
+    let hlsInstance = null, zapTimer = null, heartbeatTimer = null;
+    let unsubUser = null, unsubChannels = null, unsubUsersAll = null, renderRaf = 0, usersRaf = 0;
+
+    const toSafeKey = e => (e || "").toLowerCase().replace(/[.#$\/\[\]]/g, "_");
+    const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+    function cleanupListeners() {
+      [unsubUser, unsubChannels, unsubUsersAll].forEach(fn => { if (typeof fn === "function") fn(); });
+      unsubUser = unsubChannels = unsubUsersAll = null;
+      clearInterval(heartbeatTimer); heartbeatTimer = null;
+    }
+
+    function applyLayout(isAdmin) {
+      const sidebar = document.getElementById("sidebarPanel");
+      const listSec = document.getElementById("channelListSection");
+      const mainArea = document.getElementById("mainPlayerArea");
+      sidebar.classList.toggle("hidden", !isAdmin);
+      if (isAdmin) {
+        listSec.className = "order-2 lg:order-2 lg:col-span-2 bg-slate-100 border-t lg:border-t-0 lg:border-r border-slate-200 flex flex-col p-2 gap-1.5 min-h-[220px] max-h-[34dvh] lg:max-h-none lg:min-h-0 overflow-hidden shrink-0";
+        mainArea.className = "order-1 lg:order-3 lg:col-span-8 bg-slate-200/50 flex flex-col p-2.5 sm:p-3 gap-2 shrink-0 lg:min-h-0 lg:overflow-y-auto custom-scroll";
+      } else {
+        listSec.className = "order-2 lg:order-1 lg:col-span-3 bg-slate-100 border-t lg:border-t-0 lg:border-r border-slate-200 flex flex-col p-2 gap-1.5 min-h-[220px] max-h-[34dvh] lg:max-h-none lg:min-h-0 overflow-hidden shrink-0";
+        mainArea.className = "order-1 lg:order-2 lg:col-span-9 bg-slate-200/50 flex flex-col p-2.5 sm:p-3 gap-2 shrink-0 lg:min-h-0 lg:overflow-y-auto custom-scroll";
+      }
+    }
+
+    function toEmbedUrl(rawUrl) {
+      const u = (rawUrl || "").trim();
+      const yt = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
+      if (yt) return `https://www.youtube.com/embed/${yt[1]}?autoplay=1`;
+      const vm = u.match(/vimeo\.com\/(\d+)/);
+      if (vm) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1`;
+      return "";
+    }
+
+    window.toggleMode = () => {
+      isLoginMode = !isLoginMode;
+      document.getElementById("auth-title").textContent = isLoginMode ? "CANLI TV PRO" : "Kayıt Ol";
+      document.getElementById("auth-btn").textContent = isLoginMode ? "Giriş Yap" : "Kayıt Ol";
+      document.getElementById("switch-mode-btn").textContent = isLoginMode ? "Hesabın yok mu? Kayıt ol" : "Zaten hesabın var mı? Giriş yap";
+    };
+
+    window.handleAuthAction = async () => {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const err = document.getElementById("auth-error"); err.textContent = "";
+      if (!email || !password) { err.textContent = "Lütfen alanları doldurun!"; return; }
+      try {
+        if (isLoginMode) await signInWithEmailAndPassword(auth, email, password);
+        else {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          const k = toSafeKey(cred.user.email);
+          await set(ref(db, "users_approval/" + k), { email: cred.user.email, approved: cred.user.email.includes("admin"), online: true, assignedListId: "", requestedAt: serverTimestamp(), lastSeen: serverTimestamp() });
+        }
+      } catch (e) { err.textContent = "Hata: " + e.message; }
+    };
+
+    window.logoutUser = async () => {
+      cleanupListeners();
+      if (currentSafeKey) await update(ref(db, "users_approval/" + currentSafeKey), { online: false, lastSeen: serverTimestamp() }).catch(() => {});
+      try { await signOut(auth); } catch {}
+      location.reload();
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      cleanupListeners();
+      const wrap = document.getElementById("auth-wrapper"), card = document.getElementById("auth-container"), pend = document.getElementById("pending-container");
+      if (!user) { wrap.classList.remove("hidden"); card.classList.remove("hidden"); pend.classList.add("hidden"); return; }
+
+      currentSafeKey = toSafeKey(user.email);
+      const userRef = ref(db, "users_approval/" + currentSafeKey);
+      let booted = false;
+
+      unsubUser = onValue(userRef, (snap) => {
+        const val = snap.exists() ? snap.val() : null;
+        const isAdmin = user.email.includes("admin");
+        const approved = val ? Boolean(val.approved) : isAdmin;
+        if (!val && isAdmin) set(userRef, { email: user.email, approved: true, online: true, assignedListId: "", requestedAt: serverTimestamp(), lastSeen: serverTimestamp() });
+
+        if (!approved) { wrap.classList.remove("hidden"); card.classList.add("hidden"); pend.classList.remove("hidden"); return; }
+
+        wrap.classList.add("hidden");
+        document.getElementById("userEmailDisplay").textContent = user.email;
+        isCurrentAdmin = isAdmin;
+        const badge = document.getElementById("userRoleBadge");
+        badge.textContent = isAdmin ? "ADMİN" : "KULLANICI";
+        badge.className = "px-2 py-0.5 text-[10px] rounded font-bold uppercase " + (isAdmin ? "bg-sky-600 text-white" : "bg-indigo-600 text-white");
+        document.getElementById("adminAddListBtn").classList.toggle("hidden", !isAdmin);
+        document.getElementById("adminControlArea").classList.toggle("hidden", !isAdmin);
+        applyLayout(isAdmin);
+
+        const nextAssigned = (val && val.assignedListId) || "";
+        const assignedChanged = nextAssigned !== currentAssignedListId;
+        currentAssignedListId = nextAssigned;
+
+        if (!booted) {
+          booted = true;
+          update(userRef, { online: true, lastSeen: serverTimestamp() }).catch(() => {});
+          onDisconnect(userRef).update({ online: false }).catch(() => {});
+          heartbeatTimer = setInterval(() => update(userRef, { online: true, lastSeen: serverTimestamp() }).catch(() => {}), 90000);
+
+          if (isAdmin) {
+            unsubUsersAll = onValue(ref(db, "users_approval"), (s) => {
+              allUsersMap = s.exists() ? s.val() : {};
+              scheduleUsersRender();
+            });
+          }
+
+          unsubChannels = onValue(ref(db, "system_channels/active_list"), (s) => {
+            const data = s.exists() ? s.val() : {};
+            const lists = Array.isArray(data.lists) ? data.lists : [];
+            listsById = {}; listOrder = [];
+            for (const l of lists) { if (l && l.id) { listsById[l.id] = l; listOrder.push(l.id); } }
+            activeListId = (!isCurrentAdmin && currentAssignedListId && listsById[currentAssignedListId])
+              ? currentAssignedListId
+              : (data.activeListId && listsById[data.activeListId] ? data.activeListId : (listOrder[0] || ""));
+            visibleLimit = 120;
+            scheduleRender();
+            if (isCurrentAdmin) scheduleUsersRender();
+          });
+        } else if (assignedChanged && !isCurrentAdmin && listsById[currentAssignedListId]) {
+          activeListId = currentAssignedListId;
+          currentIndex = -1; visibleLimit = 120;
+          scheduleRender();
+        }
+      });
+    });
+
+    function scheduleUsersRender() {
+      if (usersRaf) return;
+      usersRaf = requestAnimationFrame(() => {
+        usersRaf = 0;
+        const box = document.getElementById("adminUsersList");
+        const entries = Object.entries(allUsersMap || {});
+        document.getElementById("onlineUsersCount").textContent = `${entries.filter(([,v])=>v&&v.online).length} İçeride`;
+        const opts = [`<option value="">Varsayılan Liste</option>`].concat(listOrder.map(id => `<option value="${esc(id)}">${esc(listsById[id].name)}</option>`)).join("");
+        const frag = document.createDocumentFragment();
+        for (const [k, u] of entries) {
+          if (!u) continue;
+          const card = document.createElement("div");
+          card.className = "bg-white border border-slate-200 rounded-xl p-2 flex flex-col gap-1";
+          card.innerHTML = `<div class="flex items-center justify-between gap-1"><span class="text-[11px] font-bold text-slate-800 truncate">${esc(u.email||k)}</span><span class="text-[10px] font-extrabold ${u.online?"text-emerald-600":"text-slate-400"}">${u.online?"● İçeride":"○ Dışarıda"}</span></div>`;
+          const sel = document.createElement("select");
+          sel.className = "bg-slate-50 border border-slate-300 rounded-lg px-1.5 py-1 text-[11px] text-slate-800";
+          sel.innerHTML = opts; sel.value = u.assignedListId || "";
+          sel.onchange = () => update(ref(db, "users_approval/"+k), { assignedListId: sel.value }).catch(() => {});
+          const row = document.createElement("div"); row.className = "flex justify-end";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "px-2 py-0.5 rounded text-[10px] font-bold " + (u.approved ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-emerald-600 text-white");
+          btn.textContent = u.approved ? "İzni Kaldır" : "Onayla";
+          btn.onclick = () => update(ref(db, "users_approval/"+k), { approved: !u.approved }).catch(() => {});
+          row.appendChild(btn); card.append(sel, row); frag.appendChild(card);
+        }
+        box.replaceChildren(frag);
+      });
+    }
+
+    function scheduleRender() {
+      if (renderRaf) return;
+      renderRaf = requestAnimationFrame(() => {
+        renderRaf = 0;
+        const sel = document.getElementById("listsSelect");
+        if (sel && isCurrentAdmin) {
+          sel.innerHTML = listOrder.map(id => `<option value="${esc(id)}">${esc(listsById[id].name)} (${(listsById[id].channels||[]).length})</option>`).join("");
+          sel.value = activeListId;
+        }
+        const curList = listsById[activeListId] || null;
+        activeChannels = curList ? (curList.channels || []) : [];
+        document.getElementById("activeListBadge").textContent = curList ? curList.name : "Liste yok";
+
+        const q = searchQuery;
+        filteredIndices = [];
+        for (let i = 0; i < activeChannels.length; i++) {
+          const c = activeChannels[i];
+          if (!q || (c.name || "").toLowerCase().includes(q) || (c.group || "").toLowerCase().includes(q)) filteredIndices.push(i);
+        }
+        document.getElementById("channelCount").textContent = `${filteredIndices.length} / ${activeChannels.length} Kanal`;
+
+        const container = document.getElementById("channelsContainer");
+        const frag = document.createDocumentFragment();
+        const showCount = Math.min(filteredIndices.length, visibleLimit);
+        for (let k = 0; k < showCount; k++) {
+          const idx = filteredIndices[k];
+          const c = activeChannels[idx];
+          const isPhoto = c.type === "photo" || /^data:image\//i.test(c.url || "");
+          const row = document.createElement("div");
+          row.className = "channel-item " + (idx === currentIndex ? "active" : "") + " p-2 rounded-xl cursor-pointer flex items-center justify-between gap-1.5";
+          row.innerHTML = `<div class="flex flex-col truncate"><span class="text-[11px] font-bold text-slate-900 truncate">${idx + 1}. ${esc(c.name)}</span><span class="text-[10px] text-slate-500 truncate">${esc(isPhoto?"Fotoğraf":(c.group||"Genel"))}</span></div><span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-sky-600 shrink-0">${isPhoto?"FOTO":"CANLI"}</span>`;
+          row.onclick = () => playChannel(idx);
+          frag.appendChild(row);
+        }
+        container.replaceChildren(frag);
+
+        const moreBtn = document.getElementById("loadMoreBtn");
+        if (filteredIndices.length > visibleLimit) {
+          moreBtn.classList.remove("hidden");
+          moreBtn.textContent = `Daha Fazla Göster (${filteredIndices.length - visibleLimit} kaldı)`;
+        } else {
+          moreBtn.classList.add("hidden");
+        }
+
+        const drawer = document.getElementById("fsDrawer");
+        const dFrag = document.createDocumentFragment();
+        const dCount = Math.min(activeChannels.length, Math.max(visibleLimit, 200));
+        for (let i = 0; i < dCount; i++) {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "fs-item " + (i === currentIndex ? "active" : "");
+          b.textContent = `${i + 1}. ${activeChannels[i].name}`;
+          b.onclick = () => { playChannel(i); document.getElementById("videoWrapper").classList.remove("fs-drawer-open"); };
+          dFrag.appendChild(b);
+        }
+        drawer.replaceChildren(dFrag);
+      });
+    }
+
+    window.loadMoreChannels = () => { visibleLimit += 250; scheduleRender(); };
+    document.getElementById("channelsContainer").addEventListener("scroll", (e) => {
+      const el = e.currentTarget;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 60 && visibleLimit < filteredIndices.length) {
+        visibleLimit += 150; scheduleRender();
+      }
+    });
+
+    function saveLists() {
+      const lists = listOrder.map(id => listsById[id]).filter(Boolean);
+      set(ref(db, "system_channels/active_list"), { lists, activeListId, updatedAt: serverTimestamp() }).catch(() => {});
+    }
+
+    window.switchList = (id) => { activeListId = id; currentIndex = -1; visibleLimit = 120; saveLists(); scheduleRender(); };
+    window.searchChannels = (q) => { searchQuery = (q || "").toLowerCase().trim(); visibleLimit = 120; scheduleRender(); };
+
+    function renderMediaItem(item) {
+      document.getElementById("currentChannelName").textContent = item.name || "Yayın";
+      document.getElementById("videoOverlay").classList.add("hidden");
+      const video = document.getElementById("videoPlayer"), photo = document.getElementById("photoViewer"), iframe = document.getElementById("embedViewer");
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      video.pause(); video.removeAttribute("src");
+
+      const url = (item.url || "").trim();
+      const embed = toEmbedUrl(url);
+      const isPhoto = item.type === "photo" || /^data:image\//i.test(url) || /\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(url);
+
+      if (isPhoto) {
+        video.classList.add("hidden"); iframe.classList.add("hidden"); iframe.src = "";
+        photo.src = url; photo.classList.remove("hidden");
+      } else if (embed) {
+        video.classList.add("hidden"); photo.classList.add("hidden");
+        iframe.src = embed; iframe.classList.remove("hidden");
+      } else {
+        photo.classList.add("hidden"); iframe.classList.add("hidden"); iframe.src = "";
+        video.classList.remove("hidden");
+        if (url.includes(".m3u8") && Hls.isSupported()) {
+          hlsInstance = new Hls(); hlsInstance.loadSource(url); hlsInstance.attachMedia(video);
+          hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+        } else {
+          video.src = url; video.play().catch(() => {});
+        }
+      }
+    }
+
+    window.playChannel = (idx) => {
+      if (idx < 0 || idx >= activeChannels.length) return;
+      currentIndex = idx;
+      renderMediaItem(activeChannels[idx]);
+      scheduleRender();
+    };
+
+    window.playDirectUrlNow = () => {
+      const url = document.getElementById("m3uUrlInput").value.trim();
+      if (!url) { alert("Açmak istediğiniz linki yapıştırın."); return; }
+      const name = document.getElementById("m3uNameInput").value.trim() || url;
+      currentIndex = -1;
+      renderMediaItem({ name, url, type: "link" });
+      closeAddModal();
+    };
+
+    window.nextChannel = () => { if (activeChannels.length) playChannel((currentIndex + 1) % activeChannels.length); };
+    window.prevChannel = () => { if (activeChannels.length) playChannel((currentIndex - 1 + activeChannels.length) % activeChannels.length); };
+    window.toggleAutoZap = () => {
+      const btn = document.getElementById("zapBtn");
+      if (zapTimer) { clearInterval(zapTimer); zapTimer = null; btn.textContent = "⚡ Sörf"; }
+      else { zapTimer = setInterval(nextChannel, 7000); btn.textContent = "⏹ Durdur"; }
+    };
+    window.toggleFullScreen = () => {
+      const box = document.getElementById("videoWrapper");
+      if (!document.fullscreenElement) box.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    };
+    window.toggleFullscreenChannels = () => {
+      const box = document.getElementById("videoWrapper");
+      box.classList.toggle("fs-drawer-open");
+      if (!document.fullscreenElement && window.innerWidth < 1024) {
+        document.getElementById("channelListSection").classList.toggle("hidden");
+      }
+    };
+    document.addEventListener("fullscreenchange", () => {
+      const box = document.getElementById("videoWrapper");
+      if (!document.fullscreenElement) box.classList.remove("fs-drawer-open");
+    });
+
+    function parseM3U(text) {
+      const out = []; let meta = null;
+      for (const raw of (text || "").split(/\r?\n/)) {
+        const l = raw.trim(); if (!l) continue;
+        if (l.startsWith("#EXTINF:")) meta = { name: (l.match(/,(.+)$/)||[])[1]?.trim()||"Kanal", group: (l.match(/group-title="([^"]+)"/)||[])[1]||"Genel" };
+        else if (!l.startsWith("#")) { out.push({ name: meta?.name||("Kanal "+(out.length+1)), group: meta?.group||"Genel", url: l, type: "stream" }); meta = null; }
+      }
+      return out;
+    }
+
+    function compressPhoto(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const s = Math.min(1, 900 / (img.width || 900));
+            const cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round((img.width||900)*s)); cv.height = Math.max(1, Math.round((img.height||900)*s));
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            res(cv.toDataURL("image/jpeg", 0.7));
+          };
+          img.onerror = rej; img.src = r.result;
+        };
+        r.onerror = rej; r.readAsDataURL(file);
+      });
+    }
+
+    window.importM3UOrPhoto = async () => {
+      const name = document.getElementById("m3uNameInput").value.trim() || "Özel Liste";
+      const url = document.getElementById("m3uUrlInput").value.trim();
+      const txt = document.getElementById("m3uTextInput").value.trim();
+      const m3uF = document.getElementById("m3uFileInput").files[0];
+      const imgF = document.getElementById("photoFileInput").files[0];
+      const items = [];
+      if (imgF) items.push({ name: imgF.name, group: "Fotoğraf", url: await compressPhoto(imgF), type: "photo" });
+      if (m3uF) items.push(...parseM3U(await m3uF.text()));
+      else if (txt) items.push(...parseM3U(txt));
+      else if (url) {
+        if (toEmbedUrl(url) || /\.(mp4|webm|mp3|png|jpe?g|gif|webp)(\?|$)/i.test(url)) {
+          items.push({ name, group: "Link", url, type: "link" });
+        } else {
+          try { const r = await fetch(url); items.push(...parseM3U(await r.text())); }
+          catch { items.push({ name, group: "Link", url, type: "link" }); }
+        }
+      }
+      if (!items.length) { alert("Link, M3U dosya/metin veya fotoğraf seçin."); return; }
+      const id = "list_" + Date.now();
+      listsById[id] = { id, name: `${name} (${items.length})`, channels: items };
+      listOrder.push(id); activeListId = id; currentIndex = -1; visibleLimit = 120;
+      saveLists(); closeAddModal(); scheduleRender();
+      if (isCurrentAdmin) scheduleUsersRender();
+    };
+
+    window.deleteActiveList = () => {
+      if (!activeListId || !confirm("Bu listeyi silmek istediğinize emin misiniz?")) return;
+      delete listsById[activeListId];
+      listOrder = listOrder.filter(x => x !== activeListId);
+      activeListId = listOrder[0] || ""; currentIndex = -1;
+      saveLists(); scheduleRender();
+      if (isCurrentAdmin) scheduleUsersRender();
+    };
+    window.openAddModal = () => {
+      document.getElementById("videoWrapper")?.classList.remove("fs-drawer-open");
+      const m = document.getElementById("addModal"); m.classList.remove("hidden"); m.classList.add("flex");
+    };
+    window.closeAddModal = () => {
+      const m = document.getElementById("addModal"); m.classList.add("hidden"); m.classList.remove("flex");
+    };
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); nextChannel(); }
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); prevChannel(); }
+    });
+  </script>
 </body>
 </html>
