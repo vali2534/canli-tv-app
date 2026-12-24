@@ -1,17 +1,16 @@
-﻿const CACHE = "canlitv-tr-v2";
-self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./","./index.html","./manifest.webmanifest","./tv-192.png","./tv-512.png"])));
+﻿const CACHE_NAME = "canli-tv-pro-20261224_065018";
+self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
-self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
-self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
-  const u = new URL(e.request.url);
-  if (u.origin !== location.origin) return;
-  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request))
+  );
 });
-
-
