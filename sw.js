@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "canli-tv-clean-20261225_023710";
+﻿const CACHE_NAME = "canli-tv-rollback-20261225_024041";
 self.addEventListener("install", (event) => { self.skipWaiting(); });
 self.addEventListener("activate", (event) => {
   event.waitUntil(
