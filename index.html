@@ -551,16 +551,26 @@
       else if (txt) items.push(...parseM3U(txt));
       else if (url) {
         const lines = url.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-        let ytIdx = 1;
+        let idx = 1;
         for (const line of lines) {
-          const isYt = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)/i.test(line);
-          if (isYt || toEmbedUrl(line) || /\.(mp4|webm|mp3|png|jpe?g|gif|webp)(\?|$)/i.test(line)) {
-            const label = lines.length > 1 ? `${name} ${ytIdx}` : name;
-            items.push({ name: label, group: isYt ? "YouTube" : "Link", url: line, type: "link" });
-            ytIdx++;
+          const m = line.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
+          if (m) {
+            const vid = m[1];
+            const title = lines.length > 1 ? `${name} (${vid})` : name;
+            items.push({
+              name: title,
+              group: "YouTube",
+              url: `https://www.youtube.com/embed/${vid}?autoplay=1`,
+              watchUrl: line,
+              type: "link"
+            });
+            idx++;
+          } else if (toEmbedUrl(line) || /\.(mp4|webm|mp3|png|jpe?g|gif|webp)(\?|$)/i.test(line)) {
+            items.push({ name: lines.length > 1 ? `${name} ${idx}` : name, group: "Link", url: line, type: "link" });
+            idx++;
           } else {
             try { const r = await fetch(line); items.push(...parseM3U(await r.text())); }
-            catch { items.push({ name, group: "Link", url: line, type: "link" }); }
+            catch { items.push({ name: lines.length > 1 ? `${name} ${idx}` : name, group: "Link", url: line, type: "link" }); idx++; }
           }
         }
       }
@@ -592,29 +602,73 @@
       if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); prevChannel(); }
     });
   </script>
-<!-- CANLI_FAV_NATIVE_V5 -->
+<!-- CANLI_FAV_NATIVE_V6 -->
 <script>
 (() => {
   const KEY = "canli_tv_fav_urls_v1";
-  const getSet = () => {
+  let favOnly = false;
+  const loadFavs = () => {
     try { return new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); }
     catch { return new Set(); }
   };
-  const saveSet = (s) => {
+  const saveFavs = (s) => {
     try { localStorage.setItem(KEY, JSON.stringify([...s])); } catch {}
   };
   window.toggleCanliFav = (url) => {
     if (!url) return false;
-    const s = getSet();
+    const s = loadFavs();
     if (s.has(url)) s.delete(url); else s.add(url);
-    saveSet(s);
-    if (typeof window.scheduleRender === "function") window.scheduleRender();
+    saveFavs(s);
+    decorateChannels();
     return s.has(url);
   };
-  window.isCanliFav = (url) => getSet().has(url);
+  function decorateChannels() {
+    const favs = loadFavs();
+    const listBox = document.getElementById("channelsList");
+    if (!listBox) return;
+    const header = document.getElementById("channelListSection");
+    if (header && !document.getElementById("canliFavFilterBtn")) {
+      const btn = document.createElement("button");
+      btn.id = "canliFavFilterBtn";
+      btn.type = "button";
+      btn.className = "m-2 px-2.5 py-1 rounded bg-amber-500 text-slate-950 text-xs font-bold";
+      btn.onclick = () => {
+        favOnly = !favOnly;
+        btn.textContent = favOnly ? `★ Favoriler (${favs.size}) - Tümü` : `☆ Favoriler (${loadFavs().size})`;
+        decorateChannels();
+      };
+      header.prepend(btn);
+    }
+    const btn = document.getElementById("canliFavFilterBtn");
+    if (btn) btn.textContent = favOnly ? `★ Favoriler (${favs.size}) - Tümü` : `☆ Favoriler (${favs.size})`;
+    const rows = Array.from(listBox.children || []);
+    rows.forEach((row) => {
+      const key = row.dataset?.url || row.dataset?.channelUrl || row.textContent?.trim() || "";
+      const isFav = favs.has(key);
+      let star = row.querySelector(".canli-star-btn");
+      if (!star) {
+        star = document.createElement("button");
+        star.type = "button";
+        star.className = "canli-star-btn ml-auto px-1.5 text-sm";
+        star.onclick = (e) => { e.stopPropagation(); window.toggleCanliFav(key); };
+        row.appendChild(star);
+      }
+      star.textContent = isFav ? "★" : "☆";
+      star.style.color = isFav ? "#f59e0b" : "#94a3b8";
+      row.style.order = isFav ? "-1" : "";
+      row.style.display = (!favOnly || isFav) ? "" : "none";
+    });
+  }
+  window.addEventListener("load", () => setTimeout(decorateChannels, 600));
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#listsSelect, #adminUsersList, #importBtn, [onclick*='switchList']")) {
+      setTimeout(decorateChannels, 300);
+    }
+  });
 })();
 </script>
 </body>
 </html>
+
 
 
