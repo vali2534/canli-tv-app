@@ -276,7 +276,8 @@
         document.getElementById("adminControlArea").classList.toggle("hidden", !isAdmin);
         applyLayout(isAdmin);
 
-        const assignedArr = Array.isArray(val && val.assignedListIds)
+        const hasExplicitIds = !!(val && Array.isArray(val.assignedListIds));
+        const assignedArr = hasExplicitIds
           ? val.assignedListIds.map(String).filter(Boolean)
           : ((val && val.assignedListId) ? [String(val.assignedListId)] : []);
         window.__currentAssignedListIds = assignedArr;
@@ -356,8 +357,8 @@
             cb.onchange = () => {
               if (cb.checked) currentIds.add(lid); else currentIds.delete(lid);
               const arr = Array.from(currentIds);
-              sel.value = arr[0] || "";
-              update(ref(db, "users_approval/"+k), { assignedListIds: arr, assignedListId: arr[0] || "" }).catch(() => {});
+              sel.value = "";
+              update(ref(db, "users_approval/"+k), { assignedListIds: arr, assignedListId: arr.length ? arr[0] : "" }).catch(() => {});
             };
             lbl.append(cb, document.createTextNode(listsById[lid]?.name || lid));
             multiBox.appendChild(lbl);
@@ -452,11 +453,16 @@
 
         const drawer = document.getElementById("fsDrawer");
         const dFrag = document.createDocumentFragment();
-        const dCount = Math.min(activeChannels.length, Math.max(visibleLimit, 200));
-        for (let i = 0; i < dCount; i++) {
+        const drawerIndices = window.__canliFavOnly ? filteredIndices : activeChannels.map((_, i) => i);
+        const dCount = Math.min(drawerIndices.length, Math.max(visibleLimit, 200));
+        for (let k = 0; k < dCount; k++) {
+          const i = drawerIndices[k];
+          const ch = activeChannels[i];
+          if (!ch) continue;
           const b = document.createElement("button");
           b.type = "button"; b.className = "fs-item " + (i === currentIndex ? "active" : "");
-          b.textContent = `${i + 1}. ${activeChannels[i].name}`;
+          const isFav = typeof window.isCanliFav === "function" ? window.isCanliFav(String(ch.url || ch.name || i)) : false;
+          b.textContent = `${isFav ? "★ " : ""}${i + 1}. ${ch.name}`;
           b.onclick = () => { playChannel(i); document.getElementById("videoWrapper").classList.remove("fs-drawer-open"); };
           dFrag.appendChild(b);
         }
@@ -640,18 +646,25 @@
       if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); prevChannel(); }
     });
   </script>
-<!-- CANLI_SUITE_V8 -->
+<!-- CANLI_SUITE_V9 -->
 <script>
 (() => {
   const FAV_KEY = "canli_tv_fav_urls_v1";
   window.__canliFavOnly = false;
+  let favCache = null;
+  let persistTimer = null;
 
   const loadFavs = () => {
-    try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")); }
-    catch { return new Set(); }
+    if (favCache) return favCache;
+    try { favCache = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")); }
+    catch { favCache = new Set(); }
+    return favCache;
   };
-  const saveFavs = (s) => {
-    try { localStorage.setItem(FAV_KEY, JSON.stringify([...s])); } catch {}
+  const persistFavs = () => {
+    clearTimeout(persistTimer);
+    persistTimer = setTimeout(() => {
+      try { localStorage.setItem(FAV_KEY, JSON.stringify([...loadFavs()])); } catch {}
+    }, 120);
   };
 
   window.getCanliFavSet = loadFavs;
@@ -661,7 +674,7 @@
     if (!key) return false;
     const s = loadFavs();
     if (s.has(key)) s.delete(key); else s.add(key);
-    saveFavs(s);
+    persistFavs();
     if (typeof scheduleRender === "function") scheduleRender();
     return s.has(key);
   };
@@ -695,6 +708,9 @@
       }).join("") + `</div>`;
     }
 
+    const sig = favCount + "|" + (window.__canliFavOnly ? 1 : 0) + "|" + ids.join(",") + "|" + activeMode;
+    if (bar.dataset.sig === sig) return;
+    bar.dataset.sig = sig;
     bar.innerHTML = `<div class="flex items-center justify-between gap-2">${favBtnHtml}</div>` + listBtnsHtml;
 
     const favBtn = document.getElementById("canliFavFilterBtn");
@@ -718,14 +734,11 @@
       };
     });
   };
-
-  window.addEventListener("load", () => {
-    setTimeout(() => { if (typeof window.renderUserAssignedListsBar === "function") window.renderUserAssignedListsBar(); }, 600);
-  });
 })();
 </script>
 </body>
 </html>
+
 
 
 
