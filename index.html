@@ -427,10 +427,10 @@
           const c = activeChannels[idx];
           const isPhoto = c.type === "photo" || /^data:image\//i.test(c.url || "");
           const row = document.createElement("div");
-          row.className = "channel-item " + (idx === currentIndex ? "active" : "") + " p-2 rounded-xl cursor-pointer flex items-center justify-between gap-1.5";
+          row.className = "channel-item " + (idx === currentIndex ? "active" : "") + " p-3 rounded-xl cursor-pointer flex items-center justify-between gap-2 border-2 " + (idx === currentIndex ? "border-sky-500 bg-sky-50 ring-2 ring-sky-300" : "border-slate-300 bg-white hover:border-slate-500");
           const favKey = String(c.url || c.name || idx);
           const isFav = typeof window.isCanliFav === "function" ? window.isCanliFav(favKey) : false;
-          row.innerHTML = `<div class="flex flex-col truncate"><span class="text-[11px] font-bold text-slate-900 truncate">${idx + 1}. ${esc(c.name)}</span><span class="text-[10px] text-slate-500 truncate">${esc(isPhoto?"Fotoğraf":(c.group||"Genel"))}</span></div><div class="flex items-center gap-1 shrink-0"><button type="button" class="canli-row-star px-1.5 py-0.5 rounded text-xs font-bold ${isFav ? "text-amber-500 bg-amber-50" : "text-slate-400 bg-slate-100"}" title="Favori">${isFav ? "★" : "☆"}</button><span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-sky-600">${isPhoto?"FOTO":"CANLI"}</span></div>`;
+          row.innerHTML = `<div class="flex flex-col truncate"><span class="text-[13.5px] font-extrabold text-slate-950 truncate leading-snug">${idx + 1}. ${esc(c.name)}</span><span class="text-[11.5px] font-semibold text-slate-700 truncate">${esc(isPhoto?"Fotoğraf":(c.group||"Genel"))}</span></div><div class="flex items-center gap-1 shrink-0"><button type="button" class="canli-row-star px-1.5 py-0.5 rounded text-xs font-bold ${isFav ? "text-amber-500 bg-amber-50" : "text-slate-400 bg-slate-100"}" title="Favori">${isFav ? "★" : "☆"}</button><span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-sky-600">${isPhoto?"FOTO":"CANLI"}</span></div>`;
           const starBtn = row.querySelector(".canli-row-star");
           if (starBtn) {
             starBtn.onclick = (ev) => {
@@ -452,21 +452,41 @@
         }
 
         const drawer = document.getElementById("fsDrawer");
-        const dFrag = document.createDocumentFragment();
-        const drawerIndices = window.__canliFavOnly ? filteredIndices : activeChannels.map((_, i) => i);
-        const dCount = Math.min(drawerIndices.length, Math.max(visibleLimit, 200));
-        for (let k = 0; k < dCount; k++) {
-          const i = drawerIndices[k];
-          const ch = activeChannels[i];
-          if (!ch) continue;
-          const b = document.createElement("button");
-          b.type = "button"; b.className = "fs-item " + (i === currentIndex ? "active" : "");
-          const isFav = typeof window.isCanliFav === "function" ? window.isCanliFav(String(ch.url || ch.name || i)) : false;
-          b.textContent = `${isFav ? "★ " : ""}${i + 1}. ${ch.name}`;
-          b.onclick = () => { playChannel(i); document.getElementById("videoWrapper").classList.remove("fs-drawer-open"); };
-          dFrag.appendChild(b);
+        if (drawer) {
+          const dFrag = document.createDocumentFragment();
+          const sourceIndices = (window.__canliFavOnly || (q && q.length))
+            ? filteredIndices
+            : activeChannels.map((_, i) => i);
+          const drawerIndices = (currentIndex >= 0 && !sourceIndices.includes(currentIndex))
+            ? [currentIndex, ...sourceIndices]
+            : sourceIndices;
+          const dCount = Math.min(drawerIndices.length, Math.max(visibleLimit, 250));
+          for (let k = 0; k < dCount; k++) {
+            const i = drawerIndices[k];
+            const ch = activeChannels[i];
+            if (!ch) continue;
+            const b = document.createElement("button");
+            b.type = "button";
+            const isAct = i === currentIndex;
+            b.className = "fs-item " + (isAct ? "active" : "");
+            const isFav = typeof window.isCanliFav === "function" ? window.isCanliFav(String(ch.url || ch.name || i)) : false;
+            b.textContent = `${isFav ? "★ " : ""}${i + 1}. ${ch.name}`;
+            b.style.fontSize = "13px";
+            b.style.fontWeight = isAct ? "800" : "600";
+            b.style.padding = "9px 11px";
+            b.style.border = isAct ? "2px solid #38bdf8" : "1px solid rgba(148,163,184,0.45)";
+            b.onclick = () => {
+              drawer.querySelectorAll(".fs-item.active").forEach(el => el.classList.remove("active"));
+              b.classList.add("active");
+              playChannel(i);
+              document.getElementById("videoWrapper").classList.remove("fs-drawer-open");
+            };
+            dFrag.appendChild(b);
+          }
+          drawer.replaceChildren(dFrag);
+          const activeBtn = drawer.querySelector(".fs-item.active");
+          if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
         }
-        drawer.replaceChildren(dFrag);
       });
     }
 
@@ -646,7 +666,34 @@
       if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); prevChannel(); }
     });
   </script>
-<!-- CANLI_SUITE_V9 -->
+<!-- CANLI_SUITE_V10 -->
+<style>
+  #channelsContainer .channel-item {
+    border-width: 2px !important;
+    border-color: #94a3b8 !important;
+    background: #ffffff !important;
+    margin-bottom: 6px;
+  }
+  #channelsContainer .channel-item.active {
+    border-color: #0284c7 !important;
+    background: #e0f2fe !important;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
+  }
+  #channelsContainer .channel-item:active,
+  #fsDrawer .fs-item:active {
+    transform: scale(0.985);
+    transition: transform 60ms ease;
+  }
+  #fsDrawer .fs-item {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    border: 1.5px solid rgba(148, 163, 184, 0.5) !important;
+  }
+  #fsDrawer .fs-item.active {
+    border-color: #38bdf8 !important;
+    background: rgba(2, 132, 199, 0.35) !important;
+  }
+</style>
 <script>
 (() => {
   const FAV_KEY = "canli_tv_fav_urls_v1";
@@ -664,7 +711,7 @@
     clearTimeout(persistTimer);
     persistTimer = setTimeout(() => {
       try { localStorage.setItem(FAV_KEY, JSON.stringify([...loadFavs()])); } catch {}
-    }, 120);
+    }, 80);
   };
 
   window.getCanliFavSet = loadFavs;
@@ -675,6 +722,7 @@
     const s = loadFavs();
     if (s.has(key)) s.delete(key); else s.add(key);
     persistFavs();
+    if (typeof window.renderUserAssignedListsBar === "function") window.renderUserAssignedListsBar();
     if (typeof scheduleRender === "function") scheduleRender();
     return s.has(key);
   };
@@ -688,7 +736,7 @@
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "canliSuiteBar";
-      bar.className = "flex flex-col gap-1.5 p-2 bg-slate-900 border-b border-slate-700 sticky top-0 z-20";
+      bar.className = "flex flex-col gap-1.5 p-2 bg-slate-900 border-b-2 border-slate-600 sticky top-0 z-20";
       host.insertBefore(bar, container);
     }
 
@@ -697,14 +745,14 @@
     const names = window.__listNamesById || {};
     const activeMode = window.__userActiveListMode || ids[0] || "";
 
-    const favBtnHtml = `<button id="canliFavFilterBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-extrabold cursor-pointer ${window.__canliFavOnly ? "bg-amber-400 text-slate-950" : "bg-amber-500 text-slate-950"}">${window.__canliFavOnly ? "★ Favoriler (Açık)" : "☆ Favoriler"} (${favCount})</button>`;
+    const favBtnHtml = `<button id="canliFavFilterBtn" type="button" class="px-3 py-1.5 rounded-lg text-[12px] font-extrabold cursor-pointer border-2 ${window.__canliFavOnly ? "bg-amber-300 text-slate-950 border-amber-100" : "bg-amber-500 text-slate-950 border-amber-300"}">${window.__canliFavOnly ? "★ Favoriler (Açık)" : "☆ Favoriler"} (${favCount})</button>`;
 
     let listBtnsHtml = "";
     if (ids.length > 1) {
       const items = [{ id: "__ALL__", label: "Tümü" }].concat(ids.map(id => ({ id, label: names[id] || id })));
-      listBtnsHtml = `<div class="flex flex-wrap gap-1">` + items.map(it => {
+      listBtnsHtml = `<div class="flex flex-wrap gap-1.5">` + items.map(it => {
         const active = activeMode === it.id;
-        return `<button type="button" data-list-mode="${it.id}" class="canli-list-chip px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${active ? "bg-sky-600 text-white border-sky-400" : "bg-slate-800 text-slate-200 border-slate-700"}">${it.label}</button>`;
+        return `<button type="button" data-list-mode="${it.id}" class="canli-list-chip px-2.5 py-1 rounded-lg text-[11px] font-extrabold border-2 cursor-pointer ${active ? "bg-sky-600 text-white border-sky-300" : "bg-slate-800 text-slate-100 border-slate-600"}">${it.label}</button>`;
       }).join("") + `</div>`;
     }
 
@@ -717,6 +765,7 @@
     if (favBtn) {
       favBtn.onclick = () => {
         window.__canliFavOnly = !window.__canliFavOnly;
+        favBtn.textContent = "Yükleniyor...";
         if (typeof scheduleRender === "function") scheduleRender();
       };
     }
@@ -725,6 +774,8 @@
       chip.onclick = () => {
         const mode = chip.getAttribute("data-list-mode");
         window.__userActiveListMode = mode;
+        bar.dataset.sig = "";
+        window.renderUserAssignedListsBar();
         const listsSel = document.getElementById("listsSelect");
         if (listsSel && mode && mode !== "__ALL__") {
           listsSel.value = mode;
@@ -734,10 +785,17 @@
       };
     });
   };
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[onclick*='toggleFullscreenChannels'], #fsDrawerToggle, .fs-drawer-btn")) {
+      setTimeout(() => { if (typeof scheduleRender === "function") scheduleRender(); }, 60);
+    }
+  });
 })();
 </script>
 </body>
 </html>
+
 
 
 
