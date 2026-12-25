@@ -147,7 +147,7 @@
       </div>
       <input type="text" id="m3uNameInput" placeholder="Başlık / Liste Adı (isteğe bağlı)" class="bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2.5">
       <div class="flex gap-2">
-        <input type="text" id="m3uUrlInput" placeholder="Herhangi bir link (YouTube, M3U8, MP4, görsel, web)..." class="flex-1 bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2.5 font-mono">
+        <textarea type="text" id="m3uUrlInput" placeholder="Herhangi bir link (YouTube, M3U8, MP4, görsel, web)..." class="flex-1 bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2.5 font-mono" rows="4" placeholder="M3U veya YouTube linkleri (her satira 1 link)"></textarea>
         <button type="button" onclick="playDirectUrlNow()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shrink-0">Hemen Aç</button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -560,5 +560,134 @@
       if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); prevChannel(); }
     });
   </script>
+<!-- CANLI_SAFE_SUITE_V4 -->
+<script>
+(() => {
+  const FAV_KEY = "canli_tv_favs_v1";
+  const YT_KEY  = "canli_tv_yt_channels_v1";
+
+  const readJson = (k, fallback) => {
+    try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fallback)); }
+    catch { return fallback; }
+  };
+  const writeJson = (k, v) => {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+  };
+
+  const extractYouTubeId = (url) => {
+    const s = String(url || "").trim();
+    const m = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    return m ? m[1] : null;
+  };
+
+  window.CanliSuite = {
+    getFavs: () => new Set(readJson(FAV_KEY, [])),
+    toggleFav: (key) => {
+      const id = String(key || "").trim();
+      if (!id) return false;
+      const set = new Set(readJson(FAV_KEY, []));
+      if (set.has(id)) set.delete(id); else set.add(id);
+      writeJson(FAV_KEY, [...set]);
+      return set.has(id);
+    },
+    parseYouTubeLines: (rawText) => {
+      const lines = String(rawText || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      const out = [];
+      let idx = 1;
+      for (const line of lines) {
+        const vid = extractYouTubeId(line);
+        if (vid) {
+          out.push({
+            id: "yt_" + vid + "_" + idx,
+            name: "YouTube Kanal " + idx,
+            url: "https://www.youtube.com/embed/" + vid + "?autoplay=1",
+            watchUrl: "https://www.youtube.com/watch?v=" + vid,
+            isYouTube: true,
+            videoId: vid
+          });
+          idx++;
+        }
+      }
+      return out;
+    },
+    saveYouTubeChannels: (list) => writeJson(YT_KEY, Array.isArray(list) ? list : []),
+    loadYouTubeChannels: () => readJson(YT_KEY, []),
+    normalizeAssignedLists: (userObj) => {
+      if (!userObj) return [];
+      if (Array.isArray(userObj.assignedListIds) && userObj.assignedListIds.length) {
+        return [...new Set(userObj.assignedListIds.map(String))];
+      }
+      if (userObj.assignedListId) return [String(userObj.assignedListId)];
+      return [];
+    }
+  };
+
+  // Sadece buton/olay tetiklemeli hafif yardimci (MutationObserver YOK)
+  window.addEventListener("DOMContentLoaded", () => {
+    const inputEl = document.getElementById("m3uUrlInput");
+    if (!inputEl || document.getElementById("ytBatchImportBtn")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "ytBatchImportBtn";
+    btn.type = "button";
+    btn.textContent = "YouTube Linklerini Kanal Yap";
+    btn.style.cssText = "margin-top:6px;padding:6px 10px;border-radius:6px;border:1px solid #ef4444;background:#7f1d1d;color:#fff;font-size:12px;cursor:pointer;";
+
+    btn.addEventListener("click", () => {
+      const parsed = window.CanliSuite.parseYouTubeLines(inputEl.value);
+      if (!parsed.length) return;
+      const merged = [...window.CanliSuite.loadYouTubeChannels(), ...parsed];
+      window.CanliSuite.saveYouTubeChannels(merged);
+
+      const container = document.getElementById("channelsList");
+      if (container) {
+        parsed.forEach((ch) => {
+          const row = document.createElement("div");
+          row.className = "channel-item yt-channel-item";
+          row.dataset.channelUrl = ch.url;
+          row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;cursor:pointer;";
+
+          const title = document.createElement("span");
+          title.textContent = ch.name;
+          title.onclick = () => {
+            const video = document.querySelector("video");
+            let frame = document.getElementById("ytEmbedPlayer");
+            if (!frame && video && video.parentElement) {
+              frame = document.createElement("iframe");
+              frame.id = "ytEmbedPlayer";
+              frame.allow = "autoplay; encrypted-media; fullscreen";
+              frame.style.cssText = "width:100%;height:100%;min-height:280px;border:0;";
+              video.parentElement.appendChild(frame);
+            }
+            if (frame) {
+              frame.style.display = "block";
+              frame.src = ch.url;
+            }
+          };
+
+          const favBtn = document.createElement("button");
+          favBtn.type = "button";
+          const isFav = window.CanliSuite.getFavs().has(ch.url);
+          favBtn.textContent = isFav ? "★" : "☆";
+          favBtn.style.cssText = "background:none;border:none;color:#f59e0b;font-size:15px;cursor:pointer;";
+          favBtn.onclick = (e) => {
+            e.stopPropagation();
+            const nowFav = window.CanliSuite.toggleFav(ch.url);
+            favBtn.textContent = nowFav ? "★" : "☆";
+            row.style.order = nowFav ? "-1" : "";
+          };
+
+          row.appendChild(title);
+          row.appendChild(favBtn);
+          container.prepend(row);
+        });
+      }
+    });
+
+    inputEl.insertAdjacentElement("afterend", btn);
+  });
+})();
+</script>
 </body>
 </html>
+
