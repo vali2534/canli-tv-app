@@ -822,8 +822,234 @@
   };
 })();
 </script>
+<!-- CANLI_TV_REMOTE_V1 -->
+<style>
+  #channelsContainer,
+  #channelListSection,
+  #fsDrawer {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-y !important;
+  }
+
+  #canliTvFsControls {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 2147483647;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid rgba(56, 189, 248, 0.85);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
+  #videoWrapper:fullscreen #canliTvFsControls,
+  #videoWrapper:-webkit-full-screen #canliTvFsControls,
+  body.canli-tv-pseudo-fs #canliTvFsControls {
+    display: flex;
+  }
+  #canliTvFsControls button {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    border: 2px solid transparent;
+  }
+  #canliTvFsControls button:focus {
+    outline: 3px solid #facc15;
+    outline-offset: 2px;
+  }
+  #canliTvPrevBtn,
+  #canliTvNextBtn {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #7dd3fc;
+  }
+  #canliTvDrawerBtn {
+    background: #1e293b;
+    color: #f8fafc;
+    border-color: #94a3b8;
+  }
+  #canliTvExitFsBtn {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #fca5a5;
+  }
+
+  body.canli-tv-pseudo-fs #videoWrapper {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 2147483640 !important;
+    background: #000000 !important;
+  }
+
+  #canliTvScrollPad {
+    position: fixed;
+    right: 12px;
+    bottom: 18px;
+    z-index: 9999;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+  @media (hover: none), (max-width: 1366px) {
+    #canliTvScrollPad {
+      display: flex;
+    }
+  }
+  #canliTvScrollPad button {
+    width: 46px;
+    height: 42px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.9);
+    color: #ffffff;
+    border: 2px solid #38bdf8;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+</style>
+<script>
+(() => {
+  function getScrollTarget() {
+    const wrapper = document.getElementById("videoWrapper");
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains("canli-tv-pseudo-fs"));
+    const drawer = document.getElementById("fsDrawer");
+    if (isFs && wrapper && wrapper.classList.contains("fs-drawer-open") && drawer) {
+      return drawer;
+    }
+    const container = document.getElementById("channelsContainer");
+    if (container && container.scrollHeight > container.clientHeight + 8) return container;
+    const section = document.getElementById("channelListSection");
+    if (section && section.scrollHeight > section.clientHeight + 8) return section;
+    return container || drawer || document.scrollingElement;
+  }
+
+  function stepScroll(deltaY) {
+    const target = getScrollTarget();
+    if (!target) return;
+    target.scrollTop = Math.max(0, target.scrollTop + deltaY);
+  }
+
+  function exitAnyFullScreen() {
+    document.body.classList.remove("canli-tv-pseudo-fs");
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  }
+
+  function ensureFsControls() {
+    const wrapper = document.getElementById("videoWrapper");
+    if (!wrapper || document.getElementById("canliTvFsControls")) return;
+
+    const bar = document.createElement("div");
+    bar.id = "canliTvFsControls";
+    bar.innerHTML = `
+      <button id="canliTvPrevBtn" type="button" title="Önceki Kanal">◀ Önceki</button>
+      <button id="canliTvNextBtn" type="button" title="Sonraki Kanal">Sonraki ▶</button>
+      <button id="canliTvDrawerBtn" type="button" title="Kanalları Göster / Gizle">☰ Liste</button>
+      <button id="canliTvExitFsBtn" type="button" title="Tam Ekrandan Çık">✕ Çıkış</button>
+    `;
+    wrapper.appendChild(bar);
+
+    document.getElementById("canliTvPrevBtn").onclick = (e) => {
+      e.stopPropagation();
+      if (typeof window.prevChannel === "function") window.prevChannel();
+    };
+    document.getElementById("canliTvNextBtn").onclick = (e) => {
+      e.stopPropagation();
+      if (typeof window.nextChannel === "function") window.nextChannel();
+    };
+    document.getElementById("canliTvDrawerBtn").onclick = (e) => {
+      e.stopPropagation();
+      if (typeof window.toggleFullscreenChannels === "function") window.toggleFullscreenChannels();
+      else wrapper.classList.toggle("fs-drawer-open");
+    };
+    document.getElementById("canliTvExitFsBtn").onclick = (e) => {
+      e.stopPropagation();
+      exitAnyFullScreen();
+    };
+  }
+
+  function ensureScrollPad() {
+    if (document.getElementById("canliTvScrollPad")) return;
+    const pad = document.createElement("div");
+    pad.id = "canliTvScrollPad";
+    pad.innerHTML = `
+      <button id="canliScrollUp" type="button" title="Yukarı Kaydır">▲</button>
+      <button id="canliScrollDown" type="button" title="Aşağı Kaydır">▼</button>
+    `;
+    document.body.appendChild(pad);
+    document.getElementById("canliScrollUp").onclick = (e) => { e.stopPropagation(); stepScroll(-360); };
+    document.getElementById("canliScrollDown").onclick = (e) => { e.stopPropagation(); stepScroll(360); };
+  }
+
+  // Samsung TV kumandasi (MediaTrack / ChannelUp-Down / Back / Esc)
+  document.addEventListener("keydown", (e) => {
+    const key = e.key || "";
+    const code = e.keyCode || 0;
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains("canli-tv-pseudo-fs"));
+    if (key === "MediaTrackNext" || key === "ChannelUp" || code === 427) {
+      e.preventDefault();
+      if (typeof window.nextChannel === "function") window.nextChannel();
+    } else if (key === "MediaTrackPrevious" || key === "ChannelDown" || code === 428) {
+      e.preventDefault();
+      if (typeof window.prevChannel === "function") window.prevChannel();
+    } else if (isFs && (key === "Escape" || key === "BrowserBack" || code === 10009)) {
+      e.preventDefault();
+      exitAnyFullScreen();
+    }
+  });
+
+  // Tam ekran cikisinda pseudo-fs sinifini temizle
+  ["fullscreenchange", "webkitfullscreenchange"].forEach((ev) => {
+    document.addEventListener(ev, () => {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        document.body.classList.remove("canli-tv-pseudo-fs");
+      }
+      ensureFsControls();
+    });
+  });
+
+  // Mevcut toggleFullScreen cagri sirasinda TV tarayicisi tam ekran reddederse yedek tam ekran ac
+  const origToggleFs = window.toggleFullScreen;
+  if (typeof origToggleFs === "function") {
+    window.toggleFullScreen = function wrappedToggleFullScreen() {
+      const wrapper = document.getElementById("videoWrapper");
+      const activeFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains("canli-tv-pseudo-fs"));
+      if (activeFs) {
+        exitAnyFullScreen();
+        return;
+      }
+      origToggleFs();
+      setTimeout(() => {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement && wrapper) {
+          document.body.classList.add("canli-tv-pseudo-fs");
+          ensureFsControls();
+        }
+      }, 250);
+    };
+  }
+
+  window.addEventListener("load", () => {
+    ensureFsControls();
+    ensureScrollPad();
+  });
+})();
+</script>
 </body>
 </html>
+
 
 
 
