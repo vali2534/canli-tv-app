@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "canli-tv-pro-20261225_022326";
+﻿const CACHE_NAME = "canli-tv-pro-20261225_022633";
 self.addEventListener("install", (event) => { self.skipWaiting(); });
 self.addEventListener("activate", (event) => {
   event.waitUntil(
