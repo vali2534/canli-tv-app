@@ -268,6 +268,8 @@
 
         wrap.classList.add("hidden");
         document.getElementById("userEmailDisplay").textContent = user.email;
+        window.__canliCurrentUserKey = String((user && (user.uid || user.email)) || "guest").toLowerCase();
+        if (typeof window.resetCanliFavCache === "function") window.resetCanliFavCache();
         isCurrentAdmin = isAdmin;
         const badge = document.getElementById("userRoleBadge");
         badge.textContent = isAdmin ? "ADMİN" : "KULLANICI";
@@ -403,20 +405,19 @@
         const q = searchQuery;
         filteredIndices = [];
         const favSet = typeof window.getCanliFavSet === "function" ? window.getCanliFavSet() : new Set();
+        const favFirst = [];
+        const restIdx = [];
         for (let i = 0; i < activeChannels.length; i++) {
           const c = activeChannels[i];
           const matchQ = !q || (c.name || "").toLowerCase().includes(q) || (c.group || "").toLowerCase().includes(q);
           if (!matchQ) continue;
-          const isFav = favSet.has(String(c.url || c.name || i));
+          const fk = String((c && (c.url || c.name)) || "");
+          const isFav = fk ? favSet.has(fk) : false;
           if (window.__canliFavOnly && !isFav) continue;
-          filteredIndices.push(i);
+          if (isFav) favFirst.push(i);
+          else restIdx.push(i);
         }
-        filteredIndices.sort((a, b) => {
-          const ca = activeChannels[a] || {}, cb = activeChannels[b] || {};
-          const fa = favSet.has(String(ca.url || ca.name || a)) ? 1 : 0;
-          const fb = favSet.has(String(cb.url || cb.name || b)) ? 1 : 0;
-          return fb - fa;
-        });
+        filteredIndices = window.__canliFavOnly ? favFirst : favFirst.concat(restIdx);
         document.getElementById("channelCount").textContent = `${filteredIndices.length} / ${activeChannels.length} Kanal`;
 
         const container = document.getElementById("channelsContainer");
@@ -666,7 +667,7 @@
       if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); prevChannel(); }
     });
   </script>
-<!-- CANLI_SUITE_V10 -->
+<!-- CANLI_SUITE_V11 -->
 <style>
   #channelsContainer .channel-item {
     border-width: 2px !important;
@@ -679,52 +680,85 @@
     background: #e0f2fe !important;
     box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
   }
-  #channelsContainer .channel-item:active,
-  #fsDrawer .fs-item:active {
-    transform: scale(0.985);
-    transition: transform 60ms ease;
-  }
-  #fsDrawer .fs-item {
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    border: 1.5px solid rgba(148, 163, 184, 0.5) !important;
-  }
-  #fsDrawer .fs-item.active {
-    border-color: #38bdf8 !important;
-    background: rgba(2, 132, 199, 0.35) !important;
+  #channelsContainer .canli-row-star.is-fav {
+    color: #f59e0b !important;
+    background: #fef3c7 !important;
+    border: 1px solid #f59e0b !important;
   }
 </style>
 <script>
 (() => {
-  const FAV_KEY = "canli_tv_fav_urls_v1";
+  const BASE_KEY = "canli_tv_fav_urls_v2";
   window.__canliFavOnly = false;
   let favCache = null;
+  let favCacheUser = null;
   let persistTimer = null;
+  let renderDebounce = null;
+
+  const currentUserKey = () => {
+    const el = document.getElementById("userEmailDisplay");
+    const raw = window.__canliCurrentUserKey || (el && el.textContent) || "guest";
+    return String(raw).trim().toLowerCase() || "guest";
+  };
+
+  const storageKey = () => BASE_KEY + "::" + currentUserKey();
 
   const loadFavs = () => {
-    if (favCache) return favCache;
-    try { favCache = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")); }
+    const uk = currentUserKey();
+    if (favCache && favCacheUser === uk) return favCache;
+    favCacheUser = uk;
+    try { favCache = new Set(JSON.parse(localStorage.getItem(storageKey()) || "[]")); }
     catch { favCache = new Set(); }
     return favCache;
   };
+
+  window.resetCanliFavCache = () => {
+    favCache = null;
+    favCacheUser = null;
+    loadFavs();
+    updateFavCounterText();
+    if (typeof window.renderUserAssignedListsBar === "function") window.renderUserAssignedListsBar();
+  };
+
   const persistFavs = () => {
+    const key = storageKey();
+    const snapshot = [...loadFavs()];
     clearTimeout(persistTimer);
     persistTimer = setTimeout(() => {
-      try { localStorage.setItem(FAV_KEY, JSON.stringify([...loadFavs()])); } catch {}
-    }, 80);
+      try { localStorage.setItem(key, JSON.stringify(snapshot)); } catch {}
+    }, 60);
+  };
+
+  const scheduleLightRender = () => {
+    clearTimeout(renderDebounce);
+    renderDebounce = setTimeout(() => {
+      if (typeof scheduleRender === "function") scheduleRender();
+    }, 40);
+  };
+
+  const updateFavCounterText = () => {
+    const btn = document.getElementById("canliFavFilterBtn");
+    if (!btn) return;
+    const cnt = loadFavs().size;
+    btn.textContent = (window.__canliFavOnly ? "★ Favoriler (Açık)" : "☆ Favoriler") + " (" + cnt + ")";
   };
 
   window.getCanliFavSet = loadFavs;
-  window.isCanliFav = (k) => loadFavs().has(String(k || ""));
+  window.isCanliFav = (k) => !!(k && loadFavs().has(String(k)));
+
   window.toggleCanliFav = (k) => {
     const key = String(k || "");
     if (!key) return false;
     const s = loadFavs();
-    if (s.has(key)) s.delete(key); else s.add(key);
+    let nowFav;
+    if (s.has(key)) { s.delete(key); nowFav = false; }
+    else { s.add(key); nowFav = true; }
     persistFavs();
-    if (typeof window.renderUserAssignedListsBar === "function") window.renderUserAssignedListsBar();
-    if (typeof scheduleRender === "function") scheduleRender();
-    return s.has(key);
+    updateFavCounterText();
+    if (window.__canliFavOnly) {
+      scheduleLightRender();
+    }
+    return nowFav;
   };
 
   window.renderUserAssignedListsBar = function renderUserAssignedListsBar() {
@@ -744,6 +778,9 @@
     const ids = Array.isArray(window.__userAssignedListIds) ? window.__userAssignedListIds : [];
     const names = window.__listNamesById || {};
     const activeMode = window.__userActiveListMode || ids[0] || "";
+    const sig = currentUserKey() + "|" + favCount + "|" + (window.__canliFavOnly ? 1 : 0) + "|" + ids.join(",") + "|" + activeMode;
+    if (bar.dataset.sig === sig) return;
+    bar.dataset.sig = sig;
 
     const favBtnHtml = `<button id="canliFavFilterBtn" type="button" class="px-3 py-1.5 rounded-lg text-[12px] font-extrabold cursor-pointer border-2 ${window.__canliFavOnly ? "bg-amber-300 text-slate-950 border-amber-100" : "bg-amber-500 text-slate-950 border-amber-300"}">${window.__canliFavOnly ? "★ Favoriler (Açık)" : "☆ Favoriler"} (${favCount})</button>`;
 
@@ -756,17 +793,15 @@
       }).join("") + `</div>`;
     }
 
-    const sig = favCount + "|" + (window.__canliFavOnly ? 1 : 0) + "|" + ids.join(",") + "|" + activeMode;
-    if (bar.dataset.sig === sig) return;
-    bar.dataset.sig = sig;
     bar.innerHTML = `<div class="flex items-center justify-between gap-2">${favBtnHtml}</div>` + listBtnsHtml;
 
     const favBtn = document.getElementById("canliFavFilterBtn");
     if (favBtn) {
       favBtn.onclick = () => {
         window.__canliFavOnly = !window.__canliFavOnly;
-        favBtn.textContent = "Yükleniyor...";
-        if (typeof scheduleRender === "function") scheduleRender();
+        bar.dataset.sig = "";
+        window.renderUserAssignedListsBar();
+        scheduleLightRender();
       };
     }
 
@@ -781,20 +816,15 @@
           listsSel.value = mode;
           listsSel.dispatchEvent(new Event("change", { bubbles: true }));
         }
-        if (typeof scheduleRender === "function") scheduleRender();
+        scheduleLightRender();
       };
     });
   };
-
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("[onclick*='toggleFullscreenChannels'], #fsDrawerToggle, .fs-drawer-btn")) {
-      setTimeout(() => { if (typeof scheduleRender === "function") scheduleRender(); }, 60);
-    }
-  });
 })();
 </script>
 </body>
 </html>
+
 
 
 
